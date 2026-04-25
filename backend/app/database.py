@@ -10,13 +10,16 @@ settings = get_settings()
 # 获取项目根目录
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-# SQLite数据库路径
-DATABASE_URL = f"sqlite:///{BASE_DIR}/mms.db"
+# 数据库URL：优先读取配置，默认为项目根目录下sqlite
+DATABASE_URL = settings.DATABASE_URL
+if DATABASE_URL.startswith("sqlite:///./"):
+    DATABASE_URL = DATABASE_URL.replace("sqlite:///./", f"sqlite:///{BASE_DIR}/")
 
 # 创建引擎
+connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False},  # SQLite需要这个参数
+    connect_args=connect_args,  # SQLite需要check_same_thread
     echo=False
 )
 

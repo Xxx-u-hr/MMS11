@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.database import init_db
-from app.routes import auth, organizations, projects, models
+from app.routes import auth, organizations, projects, models, permissions
 
 settings = get_settings()
 
@@ -32,6 +32,7 @@ app.include_router(auth.router)
 app.include_router(organizations.router)
 app.include_router(projects.router)
 app.include_router(models.router)
+app.include_router(permissions.router)
 
 @app.get("/health")
 def health_check():

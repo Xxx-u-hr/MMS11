@@ -11,6 +11,11 @@ from app.crud.model import (
     create_version, get_version_history, create_branch, get_branches
 )
 from app.security.auth import get_current_user
+from app.security.permissions import (
+    check_author_or_admin,
+    check_project_author_or_admin,
+    check_project_readable
+)
 
 router = APIRouter(prefix="/api/models", tags=["models"])
 
@@ -21,9 +26,14 @@ def create_mdl(
         current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db)
 ):
-    if current_user.role == UserRole.READER:
-        raise HTTPException(status_code=403, detail="权限不足")
+    """
+    创建新模型
 
+    权限要求: Author 或 Admin
+
+    【预留】具体模型数据操作在MDK集成后补全
+    """
+    check_author_or_admin(current_user)
     return create_model(db, model_data, current_user.id)
 
 
@@ -35,6 +45,12 @@ def get_models_in_project(
         current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db)
 ):
+    """
+    获取项目中的所有模型
+
+    权限要求: 至少有项目读权限
+    """
+    check_project_readable(db, current_user, project_id)
     return get_models_by_project(db, project_id, skip, limit)
 
 
@@ -44,6 +60,11 @@ def get_model(
         current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db)
 ):
+    """
+    获取模型详情
+
+    权限要求: 所有认证用户
+    """
     model = get_model_by_id(db, model_id)
     if not model:
         raise HTTPException(status_code=404, detail="模型不存在")
@@ -57,6 +78,13 @@ def update_mdl(
         current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db)
 ):
+    """
+    更新模型
+
+    权限要求: 模型创建者、项目管理员或系统管理员
+
+    【预留】具体模型数据更新在MDK集成后补全
+    """
     model = get_model_by_id(db, model_id)
     if not model:
         raise HTTPException(status_code=404, detail="模型不存在")
@@ -67,15 +95,21 @@ def update_mdl(
     return update_model(db, model_id, model_data)
 
 
-@router.post("/{model_id}/versions", response_model=VersionResponse)
+@router.post("/{model_id}/versions", response_model=VersionResponse, status_code=201)
 def create_mdl_version(
         model_id: int,
         version_data: VersionCreate,
         current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db)
 ):
-    if current_user.role == UserRole.READER:
-        raise HTTPException(status_code=403, detail="权限不足")
+    """
+    创建模型版本
+
+    权限要求: Author 或 Admin
+
+    【预留】具体版本管理在MDK集成后补全
+    """
+    check_author_or_admin(current_user)
 
     version = create_version(db, model_id, version_data, current_user.id)
     if not version:
@@ -91,18 +125,29 @@ def get_mdl_versions(
         current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db)
 ):
+    """
+    获取模型版本历史
+
+    权限要求: 所有认证用户
+    """
     return get_version_history(db, model_id, skip, limit)
 
 
-@router.post("/{model_id}/branches", response_model=BranchResponse)
+@router.post("/{model_id}/branches", response_model=BranchResponse, status_code=201)
 def create_mdl_branch(
         model_id: int,
         branch_name: str,
         current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db)
 ):
-    if current_user.role == UserRole.READER:
-        raise HTTPException(status_code=403, detail="权限不足")
+    """
+    创建模型分支
+
+    权限要求: Author 或 Admin
+
+    【预留】具体分支管理在MDK集成后补全
+    """
+    check_author_or_admin(current_user)
 
     branch = create_branch(db, model_id, branch_name, current_user.id)
     if not branch:
@@ -116,4 +161,9 @@ def get_mdl_branches(
         current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db)
 ):
+    """
+    获取模型所有分支
+
+    权限要求: 所有认证用户
+    """
     return get_branches(db, model_id)
